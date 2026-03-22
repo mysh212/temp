@@ -13,3 +13,4 @@ wheels/
 t.*
 *.info
 data/
+leet/
