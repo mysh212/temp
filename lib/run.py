@@ -17,8 +17,8 @@ def run_test(model_path = MODEL_PATH):
 
     for img, path in tqdm(f):
         img = img.to(device)
-        if exist(path):
-            continue
+        # if exist(path):
+        #     continue
         ans = model(img).squeeze(0)
         ans = torch.argmax(ans, axis = 0)
         ans = ans.to(torch.uint8)

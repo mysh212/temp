@@ -7,9 +7,16 @@ def get_model():
 
     model = ut(3, FEATURES).to(device)
 
-    if exist('data/model.mdl'):
-        model.load_state_dict(torch.load('data/model.mdl', weights_only = True))
-        info('Weights Loaded.')
+    name = 'data/model.mdl'
+    k = -1
+
+    while exist(f'data/model.{k + 1}.mdl'):
+        name = f'data/model.{k + 1}.mdl'
+        k += 1
+
+    if exist(name):
+        model.load_state_dict(torch.load(name, weights_only = True))
+        info(f'Weights Loaded from [{name}].')
 
     return model
 
