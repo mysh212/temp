@@ -13,7 +13,7 @@ def rle_encode(mask):
     return ' '.join(str(x) for x in runs)
 
 # 資料夾和輸出的csv存放路徑
-mask_dir = "./data/train/masks"
+mask_dir = "./data/test/masks"
 output_csv = "data/pre.csv"
 num_classes = 16       # 0~15 類別
 
