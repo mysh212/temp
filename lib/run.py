@@ -16,6 +16,7 @@ def run_test(model_path = MODEL_PATH):
     f = td('data/test/imgs', 'data/test/masks')
 
     for img, path in tqdm(f):
+        img = img.to(device)
         if exist(path):
             continue
         ans = model(img).squeeze(0)
