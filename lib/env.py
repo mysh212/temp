@@ -1,6 +1,9 @@
 EPOCH = 10
 FEATURES = 16
 BATCH_SIZE = 3
+LEARNING_RATE = 1e-4
+
+LABEL = 'UNET - Ver 2.0 - RANDOM_SHUFFLED'
 
 ALLOW_SPECIAL_DEVICE = True
 
@@ -11,6 +14,8 @@ def parameters(**args):
         TOTAL_EPOCH = EPOCH,
         BATCH = BATCH_SIZE,
         MPS = ALLOW_SPECIAL_DEVICE,
+        LEARNING_RATE = LEARNING_RATE,
+        LABEL = LABEL,
         **args
     )
 

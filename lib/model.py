@@ -1,7 +1,6 @@
 from lib.type import *
 from tqdm import tqdm
 
-
 def get_model():
     debug(f'Using {device.type} to run')
 
@@ -20,9 +19,8 @@ def get_model():
 
     return model
 
-
 def train(model, f, **args):
-    optr = torch.optim.Adam(model.parameters())
+    optr = torch.optim.Adam(model.parameters(), lr = LEARNING_RATE)
     locc = fc.cross_entropy
 
     ff = tqdm(f)

@@ -15,13 +15,14 @@ def run_test(model_path = MODEL_PATH):
     mkdir('data/test/masks')
     f = td('data/test/imgs', 'data/test/masks')
 
-    for img, path in tqdm(f):
-        img = img.to(device)
-        # if exist(path):
-        #     continue
-        ans = model(img).squeeze(0)
-        ans = torch.argmax(ans, axis = 0)
-        ans = ans.to(torch.uint8)
-        cv2.imwrite(path, ans.cpu().numpy())
+    with torch.no_grad():
+        for img, path in tqdm(f):
+            img = img.to(device)
+            # if exist(path):
+            #     continue
+            ans = model(img).squeeze(0)
+            ans = torch.argmax(ans, axis = 0)
+            ans = ans.to(torch.uint8)
+            cv2.imwrite(path, ans.cpu().numpy())
     
     return

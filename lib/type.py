@@ -43,14 +43,14 @@ class up(nn.Module):
 class ut(nn.Module):
     def __init__(self, _in, _out, steps = [1 << i for i in range(6, 6 + 5)]):
         super().__init__()
-        self.down = [down(_in, steps[0]).to(device)] + [down(steps[i], steps[i + 1]).to(device) for i in range(len(steps) - 1)]
-        self.up = [nn.ConvTranspose2d(j[1], j[0], 2, 2).to(device) for j in [[steps[i], steps[i + 1]] for i in range(len(steps) - 1)][::-1]]
-        self.upp = [down(j[1], j[0]).to(device) for j in [[steps[i], steps[i + 1]] for i in range(len(steps) - 1)][::-1]]
+        self.down = nn.ModuleList([down(_in, steps[0]).to(device)] + [down(steps[i], steps[i + 1]).to(device) for i in range(len(steps) - 1)])
+        self.up = nn.ModuleList([nn.ConvTranspose2d(j[1], j[0], 2, 2).to(device) for j in [[steps[i], steps[i + 1]] for i in range(len(steps) - 1)][::-1]])
+        self.upp = nn.ModuleList([down(j[1], j[0]).to(device) for j in [[steps[i], steps[i + 1]] for i in range(len(steps) - 1)][::-1]])
         self.final = down(steps[0], _out).to(device) # double_convolution(steps[0], _out, 1)
 
     def forward(self, x):
         pre = []
-        x.to(device)
+        x = x.to(device)
         for i in self.down:
             x = i(x)
             pre.append(x)
@@ -66,17 +66,20 @@ class ut(nn.Module):
         return x
     
     def debug(self):
-        info([len(self.down), len(self.up)])
-        debug(self.down)
-        debug(self.up)
-        return
+        model = ut(3, 16)
+        print(f"Total params: {sum(p.numel() for p in model.parameters()):,}")
 
+        optimizer = torch.optim.Adam(model.parameters())
+        print(f"Optimizer sees {len(optimizer.param_groups[0]['params'])} param groups")
+        return
+    
 class ds(torch.utils.data.Dataset):
     def __init__(self, img_path, mask_path, batch = BATCH_SIZE):
         super().__init__()
         self.img_path = img_path
         self.mask_path = mask_path
         self.batch = batch
+        self.fs = [i[:-4] for i in ls(self.img_path) if re.match(r'[1-9]\d*\.png', i)]
 
     @staticmethod
     def read_img(img_path, mask_path):
@@ -85,24 +88,19 @@ class ds(torch.utils.data.Dataset):
         return torch.tensor(img, dtype = torch.float).permute(2, 0, 1).to(device), torch.tensor(mask, dtype = torch.float).to(device)
     
     def __len__(self):
-        f = ls(self.img_path)
-        return (len([1 for i in f if re.match(r'[1-9]\d*\.png', i)]) + (self.batch - 1)) // self.batch
+        return len(self.fs)
 
     def __getitem__(self, index):
-        ans = []
-        for i in range(self.batch * index, self.batch * (index + 1)):
-            if not exist(f'{self.img_path}/{i}.png'):
-                error(f'Input image #{i} not exist.')
-                break
-            
-            if not exist(f'{self.mask_path}/{i}.png'):
-                error(f'Mask image #{i} not exist.')
-                break
-            
-            ans.append(self.read_img(f'{self.img_path}/{i}.png', f'{self.mask_path}/{i}.png'))
+        index = self.fs[index]
+        if not exist(f'{self.img_path}/{index}.png'):
+            error(f'Input image #{index} does not exist.')
+            return
         
-        return torch.stack([i[0] for i in ans]), torch.stack([i[1] for i in ans])
-        # return self.read_img(f'{self.img_path}/{index}.png', f'{self.mask_path}/{index}.png')
+        if not exist(f'{self.mask_path}/{index}.png'):
+            error(f'Mask image #{index} does not exist.')
+            return
+
+        return self.read_img(f'{self.img_path}/{index}.png', f'{self.mask_path}/{index}.png')
     
     def __iter__(self):
         for i in range(len(self)):

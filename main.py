@@ -13,7 +13,8 @@ info(f'Training with the following parameters:')
 print(describe())
 info('=' * 20)
 
-f = ds('data/train/imgs', 'data/train/masks')
+_f = ds('data/train/imgs', 'data/train/masks')
+f = torch.utils.data.DataLoader(_f, batch_size = BATCH_SIZE, shuffle = True)
 
 model = get_model()
 
