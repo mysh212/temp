@@ -9,6 +9,10 @@ from lib.submit import submit
 
 import torch
 
+info(f'Training with the following parameters:')
+print(describe())
+info('=' * 20)
+
 f = ds('data/train/imgs', 'data/train/masks')
 
 model = get_model()
@@ -16,28 +20,28 @@ model = get_model()
 losses = {}
 
 for ep in range(EPOCH):
-    # if exist(f'data/model.{ep}.mdl'):
-    #     continue
+    if exist(f'data/model.{ep}.mdl'):
+        continue
 
-    # info(f'Training EPOCH {ep}')
-    # lost = train(model, f, EPOCH = ep)
+    info(f'Training EPOCH {ep}')
+    lost = train(model, f, EPOCH = ep)
 
-    # info(f'Training succeed, saving loss value')
-    # try:
-    #     losses[ep] = torch.mean(torch.tensor(lost.clone()))
-    #     write_to_file('data/losses.json', losses)
-    # except:
-    #     warning('Error while trying to save losses.')
-    #     pass
+    info(f'Training succeed, saving loss value')
+    try:
+        losses[ep] = torch.mean(torch.tensor(lost.clone()))
+        write_to_file('data/losses.json', losses)
+    except:
+        warning('Error while trying to save losses.')
+        pass
     
-    # info(f'Saving model file for EPOCH {ep}')
-    # torch.save(model.state_dict(), f'data/model.{ep}.mdl')
+    info(f'Saving model file for EPOCH {ep}')
+    torch.save(model.state_dict(), f'data/model.{ep}.mdl')
 
-    # info('Running Tests')
-    # run.run_test(f'data/model.{ep}.mdl')
+    info('Running Tests')
+    run.run_test(f'data/model.{ep}.mdl')
 
-    # info(f'Encoding for EPOCH {ep}')
-    # encode()
+    info(f'Encoding for EPOCH {ep}')
+    encode()
 
     info(f'Submitting with EPOCH {ep}')
     submit(EPOCH = ep)
