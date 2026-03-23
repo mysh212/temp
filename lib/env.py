@@ -1,0 +1,7 @@
+EPOCH = 10
+FEATURES = 16
+BATCH_SIZE = 3
+
+ALLOW_SPECIAL_DEVICE = True
+
+MODEL_PATH = 'data/model.mdl'
