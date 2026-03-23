@@ -8,7 +8,7 @@ import os
 load_dotenv()
 
 def submit(**args):
-    pre = describe()
+    pre = describe(**args)
     info(f'''Submitting with parameters:
 
 {pre}''')
