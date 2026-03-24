@@ -12,6 +12,9 @@ _device = 'cpu'
 if ALLOW_SPECIAL_DEVICE and torch.backends.mps.is_available():
     _device = 'mps'
 
+if ALLOW_SPECIAL_DEVICE and torch.cuda.is_available():
+    _device = 'cuda'
+
 device = torch.device(_device)
 
 class down(nn.Module):
