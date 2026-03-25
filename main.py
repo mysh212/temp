@@ -44,6 +44,7 @@ for ep in range(EPOCH):
     info(f'Validating')
     val_lost = validate(model, g, sedr, EPOCH = ep)
     debug(f'Finished validating, new learning rate: {optr.param_groups[0]['lr']}')
+    debug(f'Training loss = {lost}, Validating loss = {val_lost}')
 
     info(f'Training succeed, saving loss value')
     try:
