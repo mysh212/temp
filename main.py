@@ -2,7 +2,7 @@ from core.general import *
 
 from lib.env import *
 from lib.type import ds
-from lib.model import get_model, train
+from lib.model import get_model, train, validate
 import lib.run as run
 from lib.encode import encode
 from lib.submit import submit
@@ -14,9 +14,20 @@ print(describe())
 info('=' * 20)
 
 _f = ds('data/train/imgs', 'data/train/masks')
-f = torch.utils.data.DataLoader(_f, batch_size = BATCH_SIZE, shuffle = True)
+_train, _valid = torch.utils.data.random_split(_f, [len(_f) - int(len(_f) * VALIDATION_SIZE), int(len(_f) * VALIDATION_SIZE)])
+
+f = torch.utils.data.DataLoader(_train, batch_size = BATCH_SIZE, shuffle = True)
+g = torch.utils.data.DataLoader(_valid, batch_size = BATCH_SIZE, shuffle = True)
 
 model = get_model()
+optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
+sedr = torch.optim.lr_scheduler.ReduceLROnPlateau(
+    optr,
+    mode = 'min',
+    factor = 0.7,
+    patience = 3,
+    min_lr = 1e-6
+)
 
 losses = {}
 
@@ -25,18 +36,22 @@ for ep in range(EPOCH):
         continue
 
     info(f'Training EPOCH {ep}')
-    lost = train(model, f, EPOCH = ep)
+    lost = train(model, f, optr = optr, EPOCH = ep)
+
+    info(f'Saving model file for EPOCH {ep}')
+    torch.save(model.state_dict(), f'data/model.{ep}.mdl')
+
+    info(f'Validating')
+    val_lost = validate(model, g, sedr, EPOCH = ep)
+    debug(f'Finished validating, new learning rate: {optr.param_groups[0]['lr']}')
 
     info(f'Training succeed, saving loss value')
     try:
-        losses[ep] = torch.mean(torch.tensor(lost.clone()))
+        losses[ep] = [lost, val_lost]
         write_to_file('data/losses.json', losses)
     except:
         warning('Error while trying to save losses.')
         pass
-    
-    info(f'Saving model file for EPOCH {ep}')
-    torch.save(model.state_dict(), f'data/model.{ep}.mdl')
 
     info('Running Tests')
     run.run_test(f'data/model.{ep}.mdl')
@@ -45,6 +60,6 @@ for ep in range(EPOCH):
     encode()
 
     info(f'Submitting with EPOCH {ep}')
-    submit(EPOCH = ep)
+    submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'])
 
     # break

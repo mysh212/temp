@@ -19,8 +19,10 @@ def get_model():
 
     return model
 
-def train(model, f, **args):
-    optr = torch.optim.Adam(model.parameters(), lr = LEARNING_RATE)
+def train(model, f, optr = None, **args):
+    if optr is None:
+        warning('Using static optimizer')
+        optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
     locc = fc.cross_entropy
 
     ff = tqdm(f)
@@ -35,5 +37,26 @@ def train(model, f, **args):
         optr.step()
 
         ff.set_postfix(loss = loss, **args)
-        lost.append(float(loss.detach()))
-    return loss
+        lost.append(loss.item())
+    return sum(lost) / len(lost)
+
+def validate(model, f, sedr = None, **args):
+    model.eval()
+    locc = fc.cross_entropy
+
+    with torch.no_grad():
+        ff = tqdm(f)
+        lost = []
+        for x, y in ff:
+            out = model(x)
+
+            loss = locc(out, y.squeeze(1).long())
+
+            lost.append(loss.item())
+
+    ans = sum(lost) / len(lost)
+    
+    if sedr is not None:
+        sedr.step(ans)
+    
+    return ans
