@@ -11,10 +11,6 @@ import torch, json
 
 torch.manual_seed(SEED)
 
-info(f'Training with the following parameters:')
-print(describe())
-info('=' * 20)
-
 _f = ds('data/train/imgs', 'data/train/masks')
 _train, _valid = torch.utils.data.random_split(_f, [len(_f) - int(len(_f) * VALIDATION_SIZE), int(len(_f) * VALIDATION_SIZE)])
 
@@ -31,7 +27,19 @@ sedr = torch.optim.lr_scheduler.ReduceLROnPlateau(
     min_lr = 1e-6
 )
 
+if exist('data/sedr.st'):
+    info('Loaded old scheduler.')
+    sedr.load_state_dict(torch.load('data/sedr.st'))
+
+if exist('data/optr.st'):
+    info('Loaded old optomizer.')
+    sedr.load_state_dict(torch.load('data/optr.st'))
+
 losses = {} if not exist('data/losses.json') else json.loads(read_from_file('data/losses.json'))
+
+info(f'Training with the following parameters:')
+print(describe(LEARNING_RATE = optr.param_groups[0]['lr']))
+info('=' * 20)
 
 for ep in range(EPOCH):
     if exist(f'data/model.{ep}.mdl'):
@@ -42,6 +50,8 @@ for ep in range(EPOCH):
 
     info(f'Saving model file for EPOCH {ep}')
     torch.save(model.state_dict(), f'data/model.{ep}.mdl')
+    torch.save(optr.state_dict(), 'data/optr.st')
+    torch.save(sedr.state_dict(), 'data/sedr.st')
 
     info(f'Validating')
     val_lost = validate(model, g, sedr, EPOCH = ep)
