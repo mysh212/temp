@@ -24,6 +24,7 @@ def get_model():
     return model
 
 def train(model, f, optr = None, **args):
+    model.train()
     if optr is None:
         warning('Using static optimizer')
         optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
