@@ -1,6 +1,8 @@
 from lib.type import *
 from tqdm import tqdm
 
+import torch
+
 def get_model():
     debug(f'Using {device.type} to run')
 
@@ -16,6 +18,8 @@ def get_model():
     if exist(name):
         model.load_state_dict(torch.load(name, weights_only = True))
         info(f'Weights Loaded from [{name}].')
+
+    # model = torch.compile(model)
 
     return model
 

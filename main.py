@@ -7,7 +7,7 @@ import lib.run as run
 from lib.encode import encode
 from lib.submit import submit
 
-import torch
+import torch, json
 
 info(f'Training with the following parameters:')
 print(describe())
@@ -29,7 +29,7 @@ sedr = torch.optim.lr_scheduler.ReduceLROnPlateau(
     min_lr = 1e-6
 )
 
-losses = {}
+losses = {} if not exist('data/losses.json') else json.loads(read_from_file('data/losses.json'))
 
 for ep in range(EPOCH):
     if exist(f'data/model.{ep}.mdl'):
@@ -48,7 +48,7 @@ for ep in range(EPOCH):
     info(f'Training succeed, saving loss value')
     try:
         losses[ep] = [lost, val_lost]
-        write_to_file('data/losses.json', losses)
+        write_to_file('data/losses.json', json.dumps(losses))
     except:
         warning('Error while trying to save losses.')
         pass
