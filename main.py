@@ -7,7 +7,7 @@ import lib.run as run
 from lib.encode import encode
 from lib.submit import submit
 
-import torch
+import torch, json
 
 info(f'Training with the following parameters:')
 print(describe())
@@ -18,7 +18,7 @@ f = torch.utils.data.DataLoader(_f, batch_size = BATCH_SIZE, shuffle = True)
 
 model = get_model()
 
-losses = {}
+losses = {} if not exist('data/losses.json') else json.loads(read_from_file('data/losses.json'))
 
 for ep in range(EPOCH):
     if exist(f'data/model.{ep}.mdl'):
@@ -29,8 +29,8 @@ for ep in range(EPOCH):
 
     info(f'Training succeed, saving loss value')
     try:
-        losses[ep] = torch.mean(torch.tensor(lost.clone()))
-        write_to_file('data/losses.json', losses)
+        losses[ep] = float(torch.mean(torch.tensor(lost.clone())).detach())
+        write_to_file('data/losses.json', json.dumps(losses))
     except:
         warning('Error while trying to save losses.')
         pass
