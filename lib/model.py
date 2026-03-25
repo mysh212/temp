@@ -32,18 +32,19 @@ def train(model, f, optr = None, **args):
 
     ff = tqdm(f)
     lost = []
-    for x, y in ff:
+    for i, (x, y) in enumerate(ff):
         out = model(x)
         
-        loss = locc(out, y.squeeze(1).long())
-
-        optr.zero_grad()
+        loss = locc(out, y.squeeze(1).long()) / BATCH_SCALE
         loss.backward()
-        optr.step()
 
-        ff.set_postfix(loss = loss, **args)
+        if (i + 1) % BATCH_SCALE == 0:
+            optr.step()
+            optr.zero_grad()
+
+        ff.set_postfix(loss = loss.item(), **args)
         lost.append(loss.item())
-    return sum(lost) / len(lost)
+    return sum(lost) / len(lost) / BATCH_SIZE * BATCH_SCALE
 
 def validate(model, f, sedr = None, **args):
     model.eval()
@@ -59,7 +60,7 @@ def validate(model, f, sedr = None, **args):
 
             lost.append(loss.item())
 
-    ans = sum(lost) / len(lost)
+    ans = sum(lost) / len(lost) / BATCH_SIZE
     
     if sedr is not None:
         sedr.step(ans)

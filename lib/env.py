@@ -2,6 +2,7 @@ SEED = 212
 EPOCH = 100
 FEATURES = 16
 BATCH_SIZE = 3
+BATCH_SCALE = 3
 INIT_LEARNING_RATE = 1e-2
 VALIDATION_SIZE = .2
 
@@ -14,7 +15,7 @@ MODEL_PATH = 'data/model.mdl'
 def parameters(**args):
     return dict(
         TOTAL_EPOCH = EPOCH,
-        BATCH = BATCH_SIZE,
+        BATCH = f'{BATCH_SIZE} X {BATCH_SCALE}',
         MPS = ALLOW_SPECIAL_DEVICE,
         INIT_LEARNING_RATE = INIT_LEARNING_RATE,
         VALIDATION_SIZE = VALIDATION_SIZE,
