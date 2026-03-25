@@ -9,6 +9,8 @@ from lib.submit import submit
 
 import torch, json
 
+torch.manual_seed(SEED)
+
 info(f'Training with the following parameters:')
 print(describe())
 info('=' * 20)
@@ -17,7 +19,7 @@ _f = ds('data/train/imgs', 'data/train/masks')
 _train, _valid = torch.utils.data.random_split(_f, [len(_f) - int(len(_f) * VALIDATION_SIZE), int(len(_f) * VALIDATION_SIZE)])
 
 f = torch.utils.data.DataLoader(_train, batch_size = BATCH_SIZE, shuffle = True)
-g = torch.utils.data.DataLoader(_valid, batch_size = BATCH_SIZE, shuffle = True)
+g = torch.utils.data.DataLoader(_valid, batch_size = BATCH_SIZE, shuffle = False)
 
 model = get_model()
 optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
