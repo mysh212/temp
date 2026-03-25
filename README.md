@@ -20,8 +20,14 @@
 
 ## 2026/3/25
 
- - 用了 `torch_lr_finder` 發現 ***learning rate*** 根本在亂設， $200\%$ 卡在 ***local minimum***
+### General
 
-> To-Do:
->  - 寫好 ***Validation Testcase***
->  - 讓 ***learning rate*** 自動化
+ - 用了 `torch_lr_finder` 發現 ***learning rate*** 根本在亂設， $200\%$ 卡在 ***local minimum***
+ - 寫好 ***Validation Testcase***
+ - 讓 ***learning rate*** 自動化
+
+### Others
+
+ - 目前設定讓 ***learning rate*** 自己從 $10 ^ {-2}$ 慢慢下降。
+ - 發布了 ***Ver. 3.0***
+ - 又從頭開始訓練了
