@@ -31,3 +31,18 @@
  - 目前設定讓 ***learning rate*** 自己從 $10 ^ {-2}$ 慢慢下降。
  - 發布了 ***Ver. 3.0***
  - 又從頭開始訓練了
+ - 發現從 ***EPOCH 2*** 開始，速度呈倍數下降。
+    - 決定暫時 ***Rollback*** 回 ***Ver. 2.1*** 。
+
+## 2026/3/26
+
+### Problem Figuring
+
+ - 為了解決速度問題，開始從 ***Ver. 2.1*** 翻程式碼。
+ - 發現問題出在 ***commit 2377da568a42d7ce49c987df67fbbfaa5f69904d*** ，也就是 ***Ver. 3.0*** 的前一版。
+ - 這版更新了四個東西: `Validation` `train_val_split` `scheduler` `optimizer` -> 超多==
+ - 一個一個拆開試 -> 發現問題出在 `Pytorch` 內建的 `random_split`
+
+### Fixes
+
+ - 回到最新版，砍掉 `random_split` ，改成手動分割，發布 ***Ver. 3.1*** 。
