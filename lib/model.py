@@ -16,7 +16,7 @@ def get_model():
         k += 1
 
     if exist(name):
-        model.load_state_dict(torch.load(name, weights_only = True))
+        model.load_state_dict(torch.load(name, weights_only = True, map_location = device))
         info(f'Weights Loaded from [{name}].')
 
     # model = torch.compile(model)
