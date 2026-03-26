@@ -9,13 +9,14 @@ from lib.submit import submit
 
 import torch, json
 
-torch.manual_seed(SEED)
+# torch.manual_seed(SEED)
 
 _f = ds('data/train/imgs', 'data/train/masks')
-_train, _valid = torch.utils.data.random_split(_f, [len(_f) - int(len(_f) * VALIDATION_SIZE), int(len(_f) * VALIDATION_SIZE)])
+_g = ds('data/valid/imgs', 'data/valid/masks')
+# _train, _valid = torch.utils.data.random_split(_f, [len(_f) - int(len(_f) * VALIDATION_SIZE), int(len(_f) * VALIDATION_SIZE)])
 
-f = torch.utils.data.DataLoader(_train, batch_size = BATCH_SIZE, shuffle = True)
-g = torch.utils.data.DataLoader(_valid, batch_size = BATCH_SIZE, shuffle = False)
+f = torch.utils.data.DataLoader(_f, batch_size = BATCH_SIZE, shuffle = True)
+g = torch.utils.data.DataLoader(_g, batch_size = BATCH_SIZE, shuffle = False)
 
 model = get_model()
 optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
@@ -69,10 +70,10 @@ for ep in range(EPOCH):
     info('Running Tests')
     run.run_test(f'data/model.{ep}.mdl')
 
-    info(f'Encoding for EPOCH {ep}')
-    encode()
+    # info(f'Encoding for EPOCH {ep}')
+    # encode()
 
-    info(f'Submitting with EPOCH {ep}')
-    submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'])
+    # info(f'Submitting with EPOCH {ep}')
+    # submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'])
 
     # break
