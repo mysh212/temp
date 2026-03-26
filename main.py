@@ -70,10 +70,10 @@ for ep in range(EPOCH):
     info('Running Tests')
     run.run_test(f'data/model.{ep}.mdl')
 
-    # info(f'Encoding for EPOCH {ep}')
-    # encode()
+    info(f'Encoding for EPOCH {ep}')
+    encode()
 
-    # info(f'Submitting with EPOCH {ep}')
-    # submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'])
+    info(f'Submitting with EPOCH {ep}')
+    submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'])
 
     # break
