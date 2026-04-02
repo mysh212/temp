@@ -23,7 +23,7 @@ optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
 sedr = torch.optim.lr_scheduler.ReduceLROnPlateau(
     optr,
     mode = 'min',
-    factor = 0.7,
+    factor = 0.5,
     patience = 3,
     min_lr = 1e-6
 )
