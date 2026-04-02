@@ -56,3 +56,9 @@
  - 修掉了 **在跑 *Test* 的時候需要重新 *load* 一次 *model* 的問題**
  - 更新了 ***LABEL***
  - 使用了 **先訓練 *decoder* 再訓練 *encoder* 的策略**
+ - 先用 `ResNet` 當 ***pretrained model***
+
+### More
+
+ - 發現雖然 `ResNet` 很快但成效依舊不彰
+ - 拿 `EfficientNet-B3` 來用

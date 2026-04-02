@@ -8,6 +8,7 @@ VALIDATION_SIZE = .2
 PRETRAINED = True
 PRETRAIN_ROUND = 5
 SUBMIT_DELAY = 4
+MODEL = 'efficientnet-b3'
 
 LABEL = 'UNET - Ver 3.5 - PRETRAINED MODEL'
 
@@ -22,6 +23,7 @@ def parameters(**args):
         MPS = ALLOW_SPECIAL_DEVICE,
         INIT_LEARNING_RATE = INIT_LEARNING_RATE,
         LABEL = LABEL,
+        MODEL = MODEL,
         **args
     )
 

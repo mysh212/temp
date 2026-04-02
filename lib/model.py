@@ -7,7 +7,7 @@ def get_pretrained_model():
     import segmentation_models_pytorch as smp
     debug('Using pretrained model')
     model = smp.Unet(
-        encoder_name = 'resnet34',
+        encoder_name = MODEL or 'EfficientNet-B3',
         encoder_weights = 'imagenet',
         in_channels = 3,
         classes = FEATURES
