@@ -87,13 +87,14 @@ for ep in range(EPOCH):
         warning('Error while trying to save losses.')
         pass
 
-    info('Running Tests')
-    run.run_test(model, f'data/model.{ep}.mdl')
+    if ep % SUBMIT_DELAY == 0:
+        info('Running Tests')
+        run.run_test(model, f'data/model.{ep}.mdl')
 
-    info(f'Encoding for EPOCH {ep}')
-    encode()
+        info(f'Encoding for EPOCH {ep}')
+        encode()
 
-    info(f'Submitting with EPOCH {ep}')
-    submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'])
+        info(f'Submitting with EPOCH {ep}')
+        submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'])
 
     # break
