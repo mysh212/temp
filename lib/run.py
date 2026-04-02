@@ -6,10 +6,10 @@ import cv2
 
 from tqdm import tqdm
 
-def run_test(model_path = MODEL_PATH):
-    model = ut(3, FEATURES)
+def run_test(model, model_path = MODEL_PATH):
+    # model = ut(3, FEATURES)
 
-    model.load_state_dict(torch.load(model_path, weights_only = True))
+    # model.load_state_dict(torch.load(model_path, weights_only = True))
     model.eval()
 
     mkdir('data/test/masks')

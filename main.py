@@ -2,7 +2,7 @@ from core.general import *
 
 from lib.env import *
 from lib.type import ds
-from lib.model import get_model, train, validate
+from lib.model import get_model, train, validate, get_pretrained_model
 import lib.run as run
 from lib.encode import encode
 from lib.submit import submit
@@ -18,7 +18,7 @@ _g = ds('data/valid/imgs', 'data/valid/masks')
 f = torch.utils.data.DataLoader(_f, batch_size = BATCH_SIZE, shuffle = True)
 g = torch.utils.data.DataLoader(_g, batch_size = BATCH_SIZE, shuffle = False)
 
-model = get_model()
+model = get_pretrained_model() if PRETRAINED else get_model()
 optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
 sedr = torch.optim.lr_scheduler.ReduceLROnPlateau(
     optr,
@@ -42,10 +42,28 @@ info(f'Training with the following parameters:')
 print(describe(LEARNING_RATE = optr.param_groups[0]['lr']))
 info('=' * 20)
 
+if PRETRAINED:
+    for ep in range(PRETRAIN_ROUND):
+        if exist(f'data/model.{ep}.mdl'):
+            continue
+
+        for i in model.encoder.parameters():
+            i.requires_grad = False
+
+        model.train()
+
+        info(f'Pretrained decoder loss = {train(model, f, EPOCH = ep)}')
+        torch.save(model.state_dict(), f'data/model.{ep}.mdl')
+
+        for i in model.encoder.parameters():
+            i.requires_grad = True
+
 for ep in range(EPOCH):
     if exist(f'data/model.{ep}.mdl'):
         continue
 
+    model.train()
+    
     info(f'Training EPOCH {ep}')
     lost = train(model, f, optr = optr, EPOCH = ep)
 
@@ -53,6 +71,8 @@ for ep in range(EPOCH):
     torch.save(model.state_dict(), f'data/model.{ep}.mdl')
     torch.save(optr.state_dict(), 'data/optr.st')
     torch.save(sedr.state_dict(), 'data/sedr.st')
+
+    model.eval()
 
     info(f'Validating')
     val_lost = validate(model, g, sedr, EPOCH = ep)
@@ -68,7 +88,7 @@ for ep in range(EPOCH):
         pass
 
     info('Running Tests')
-    run.run_test(f'data/model.{ep}.mdl')
+    run.run_test(model, f'data/model.{ep}.mdl')
 
     info(f'Encoding for EPOCH {ep}')
     encode()

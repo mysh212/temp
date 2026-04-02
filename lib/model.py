@@ -3,6 +3,29 @@ from tqdm import tqdm
 
 import torch
 
+def get_pretrained_model():
+    import segmentation_models_pytorch as smp
+    debug('Using pretrained model')
+    model = smp.Unet(
+        encoder_name = 'resnet34',
+        encoder_weights = 'imagenet',
+        in_channels = 3,
+        classes = FEATURES
+    ).to(device)
+
+    name = 'data/model.mdl'
+    k = -1
+
+    while exist(f'data/model.{k + 1}.mdl'):
+        name = f'data/model.{k + 1}.mdl'
+        k += 1
+
+    if exist(name):
+        model.load_state_dict(torch.load(name, weights_only = True, map_location = device))
+        info(f'Weights Loaded from [{name}].')
+
+    return model
+
 def get_model():
     debug(f'Using {device.type} to run')
 
