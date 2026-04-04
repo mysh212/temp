@@ -24,7 +24,7 @@ sedr = torch.optim.lr_scheduler.ReduceLROnPlateau(
     optr,
     mode = 'min',
     factor = 0.5,
-    patience = 3,
+    patience = 2,
     min_lr = 1e-6
 )
 
