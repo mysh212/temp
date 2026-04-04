@@ -5,6 +5,7 @@ from torch import nn
 import torch.nn.functional as fc
 import torch
 
+import albumentations as A
 import re, cv2
 
 _device = 'cpu'
@@ -16,6 +17,26 @@ if ALLOW_SPECIAL_DEVICE and torch.cuda.is_available():
     _device = 'cuda'
 
 device = torch.device(_device)
+
+transformation = A.Compose([
+    A.HorizontalFlip(p=0.5),
+    A.VerticalFlip(p=0.5),
+    A.ShiftScaleRotate(shift_limit = .05, scale_limit = .1, rotate_limit = 20, p = 0.5),
+    A.RandomBrightnessContrast(p=0.3),
+    A.GaussianBlur(p=0.2),
+    A.Normalize(),
+    # A.pytorch.ToTensorV2(),
+])
+
+static_transformation = A.Compose([
+    # A.HorizontalFlip(p=0.5),
+    # A.VerticalFlip(p=0.5),
+    # A.ShiftScaleRotate(shift_limit = .05, scale_limit = .1, rotate_limit = 20, p = 0.5),
+    # A.RandomBrightnessContrast(p=0.3),
+    # A.GaussianBlur(p=0.2),
+    A.Normalize(),
+    # A.pytorch.ToTensorV2(),
+])
 
 class down(nn.Module):
     def __init__(self, _in, _out):
@@ -77,18 +98,19 @@ class ut(nn.Module):
         return
     
 class ds(torch.utils.data.Dataset):
-    def __init__(self, img_path, mask_path, batch = BATCH_SIZE):
+    def __init__(self, img_path, mask_path, transform = TRANSFORM, batch = BATCH_SIZE):
         super().__init__()
         self.img_path = img_path
         self.mask_path = mask_path
         self.batch = batch
+        self.transform = transform
         self.fs = [i[:-4] for i in ls(self.img_path) if re.match(r'[1-9]\d*\.png', i)]
 
     @staticmethod
     def read_img(img_path, mask_path):
         img = cv2.imread(img_path)
         mask = cv2.imread(mask_path, cv2.IMREAD_GRAYSCALE)
-        return torch.tensor(img, dtype = torch.float).permute(2, 0, 1).to(device), torch.tensor(mask, dtype = torch.float).to(device)
+        return img, mask
     
     def __len__(self):
         return len(self.fs)
@@ -103,23 +125,30 @@ class ds(torch.utils.data.Dataset):
             error(f'Mask image #{index} does not exist.')
             return
 
-        return self.read_img(f'{self.img_path}/{index}.png', f'{self.mask_path}/{index}.png')
+        img, mask = self.read_img(f'{self.img_path}/{index}.png', f'{self.mask_path}/{index}.png')
+        if self.transform:
+            now = transformation(image = img, mask = mask)
+            img, mask = [now[i] for i in ['image', 'mask']]
+        img, mask = torch.tensor(img, dtype = torch.float).permute(2, 0, 1).to(device), torch.tensor(mask, dtype = torch.float).to(device)
+
+        return img, mask
     
     def __iter__(self):
         for i in range(len(self)):
             yield self[i]
 
 class td(torch.utils.data.Dataset):
-    def __init__(self, img_path, mask_path):
+    def __init__(self, img_path, mask_path, transform = TRANSFORM):
         super().__init__()
         self.img_path = img_path
         self.mask_path = mask_path
+        self.transform = transform
         self.fs = [i for i in ls(self.img_path) if re.match(r'[1-9]\d*\.png', i)]
 
     @staticmethod
     def read_img(img_path):
         img = cv2.imread(img_path)
-        return torch.tensor(img, dtype = torch.float).permute(2, 0, 1).unsqueeze(0)
+        return img
     
     def __len__(self):
         f = ls(self.img_path)
@@ -131,7 +160,12 @@ class td(torch.utils.data.Dataset):
             error(f'Input image #{i} not exist.')
             return
         
-        return self.read_img(f'{self.img_path}/{i}.png'), f'{self.mask_path}/{i}.png'
+        img = self.read_img(f'{self.img_path}/{i}.png')
+        if self.transform:
+            img = static_transformation(image = img)['image']
+        # img = torch.tensor(img, dtype = torch.float).permute(2, 0, 1).unsqueeze(0)
+        
+        return img, f'{self.mask_path}/{i}.png'
     
     def __iter__(self):
         for i in range(len(self)):

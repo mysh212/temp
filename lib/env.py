@@ -8,9 +8,10 @@ VALIDATION_SIZE = .2
 PRETRAINED = True
 PRETRAIN_ROUND = 5
 SUBMIT_DELAY = 4
-MODEL = 'resnet50'
+TRANSFORM = True
+MODEL = 'efficientnet-b3'
 
-LABEL = 'UNET - Ver 3.5 - PRETRAINED MODEL'
+LABEL = 'UNET - Ver 4.0 - TESTCASE ENHANCEMENT'
 
 ALLOW_SPECIAL_DEVICE = True
 
@@ -24,6 +25,7 @@ def parameters(**args):
         INIT_LEARNING_RATE = INIT_LEARNING_RATE,
         LABEL = LABEL,
         MODEL = MODEL,
+        TRANSFORM = TRANSFORM,
         **args
     )
 
