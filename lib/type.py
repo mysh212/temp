@@ -163,7 +163,7 @@ class td(torch.utils.data.Dataset):
         img = self.read_img(f'{self.img_path}/{i}.png')
         if self.transform:
             img = static_transformation(image = img)['image']
-        # img = torch.tensor(img, dtype = torch.float).permute(2, 0, 1).unsqueeze(0)
+        img = torch.tensor(img, dtype = torch.float).permute(2, 0, 1).unsqueeze(0)
         
         return img, f'{self.mask_path}/{i}.png'
     
