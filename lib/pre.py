@@ -13,7 +13,7 @@ def get_loss_weight():
 
 def analysis(path = 'data/train/masks'):
     if exist('data/counts.json'):
-        return torch.tensor(json.loads(read_from_file('data/counts.json')))
+        return torch.tensor(json.loads(read_from_file('data/counts.json'))).to(device)
 
     info('Analyzing the class count')
     ans = torch.zeros(env.FEATURES)
@@ -24,7 +24,7 @@ def analysis(path = 'data/train/masks'):
         ans[:len(t)] += t
     info('Finished, saving counts')
     write_to_file('data/counts.json', json.dumps(ans.tolist()))
-    return ans
+    return ans.to(device)
 
 if __name__ == '__main__':
     analysis()
