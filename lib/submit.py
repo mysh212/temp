@@ -19,3 +19,6 @@ def submit(**args):
     # pre = pre.replace('\n', '\t')
     os.system(f'kaggle competitions submit -c 2026-ncku-ee-ai-16-classes-segmentation -f data/pre.csv  -m "{pre}"')
     return
+
+if __name__ == '__main__':
+    submit()

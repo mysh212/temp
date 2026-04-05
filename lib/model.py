@@ -1,4 +1,7 @@
 from lib.type import *
+import lib.env as env
+from lib.pre import get_loss_weight
+
 from tqdm import tqdm
 
 import torch
@@ -51,7 +54,7 @@ def train(model, f, optr = None, **args):
     if optr is None:
         warning('Using static optimizer')
         optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
-    locc = fc.cross_entropy
+    locc = nn.CrossEntropyLoss() if not env.WEIGHT_BALANCE else nn.CrossEntropyLoss(weight = get_loss_weight())
 
     ff = tqdm(f)
     lost = []
