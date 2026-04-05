@@ -9,7 +9,7 @@ import torch, cv2, json
 
 def get_loss_weight():
     now = analysis()
-    return (torch.tensor([now.sum()] * len(now)).to(device) / now).to(device)
+    return (torch.tensor([now.sum()] * len(now)).to(device) / now).to(device).log10()
 
 def analysis(path = 'data/train/masks'):
     if exist('data/counts.json'):
