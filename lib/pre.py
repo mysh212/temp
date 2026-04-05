@@ -2,12 +2,14 @@ from core.general import *
 import core.log as log
 import lib.env as env
 
+from lib.model import device
+
 from tqdm import tqdm
 import torch, cv2, json
 
 def get_loss_weight():
     now = analysis()
-    return torch.tensor([now.sum()] * len(now)) / now
+    return (torch.tensor([now.sum()] * len(now)) / now).to(device)
 
 def analysis(path = 'data/train/masks'):
     if exist('data/counts.json'):
