@@ -98,7 +98,7 @@ class ut(nn.Module):
         return
     
 class ds(torch.utils.data.Dataset):
-    def __init__(self, img_path, mask_path, transform = TRANSFORM, batch = BATCH_SIZE):
+    def __init__(self, img_path, mask_path, transform: bool | str = TRANSFORM, batch = BATCH_SIZE):
         super().__init__()
         self.img_path = img_path
         self.mask_path = mask_path
@@ -126,7 +126,10 @@ class ds(torch.utils.data.Dataset):
             return
 
         img, mask = self.read_img(f'{self.img_path}/{index}.png', f'{self.mask_path}/{index}.png')
-        if self.transform:
+        if self.transform == 'static':
+            now = static_transformation(image = img, mask = mask)
+            img, mask = [now[i] for i in ['image', 'mask']]
+        elif self.transform:
             now = transformation(image = img, mask = mask)
             img, mask = [now[i] for i in ['image', 'mask']]
         img, mask = torch.tensor(img, dtype = torch.float).permute(2, 0, 1).to(device), torch.tensor(mask, dtype = torch.float).to(device)

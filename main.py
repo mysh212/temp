@@ -12,7 +12,7 @@ import torch, json
 # torch.manual_seed(SEED)
 
 _f = ds('data/train/imgs', 'data/train/masks')
-_g = ds('data/valid/imgs', 'data/valid/masks', transform = False)
+_g = ds('data/valid/imgs', 'data/valid/masks', transform = 'static')
 # _train, _valid = torch.utils.data.random_split(_f, [len(_f) - int(len(_f) * VALIDATION_SIZE), int(len(_f) * VALIDATION_SIZE)])
 
 f = torch.utils.data.DataLoader(_f, batch_size = BATCH_SIZE, shuffle = True)
