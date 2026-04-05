@@ -12,7 +12,7 @@ SUBMIT_DELAY = 3
 TRANSFORM = True
 MODEL = 'efficientnet-b3'
 
-LABEL = 'UNET - Ver 5.0 - WEIGHT BALANCE - Model by 4.0 / 79'
+LABEL = 'UNET - Ver 5.0 - WEIGHT BALANCE'
 
 ALLOW_SPECIAL_DEVICE = True
 
