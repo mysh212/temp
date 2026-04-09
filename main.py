@@ -18,12 +18,15 @@ _g = ds('data/valid/imgs', 'data/valid/masks', transform = 'static')
 f = torch.utils.data.DataLoader(_f, batch_size = BATCH_SIZE, shuffle = True)
 g = torch.utils.data.DataLoader(_g, batch_size = BATCH_SIZE, shuffle = False)
 
+losses = {} if not exist('data/losses.json') else json.loads(read_from_file('data/losses.json'))
+lr = losses.get('lr', INIT_LEARNING_RATE)
+
 model = get_pretrained_model() if PRETRAINED else get_model()
-optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
+optr = torch.optim.Adam(model.parameters(), lr = lr or INIT_LEARNING_RATE)
 sedr = torch.optim.lr_scheduler.ReduceLROnPlateau(
     optr,
     mode = 'min',
-    factor = 0.5,
+    factor = 0.7,
     patience = 2,
     min_lr = 1e-6
 )
@@ -35,8 +38,6 @@ if exist('data/sedr.st'):
 if exist('data/optr.st'):
     info('Loaded old optomizer.')
     sedr.load_state_dict(torch.load('data/optr.st'))
-
-losses = {} if not exist('data/losses.json') else json.loads(read_from_file('data/losses.json'))
 
 info(f'Training with the following parameters:')
 print(describe(LEARNING_RATE = optr.param_groups[0]['lr']))
@@ -81,6 +82,7 @@ for ep in range(EPOCH):
 
     info(f'Training succeed, saving loss value')
     try:
+        losses['lr'] = optr.param_groups[0]['lr']
         losses[ep] = [lost, val_lost]
         write_to_file('data/losses.json', json.dumps(losses))
     except:
