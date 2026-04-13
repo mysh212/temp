@@ -97,6 +97,6 @@ for ep in range(EPOCH):
         encode()
 
         info(f'Submitting with EPOCH {ep}')
-        submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'], ESTIMATED_SCORE = 1 - val_lost[1])
+        submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'], ESTIMATED_SCORE = (1 - val_lost[1]) * .9)
 
     # break
