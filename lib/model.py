@@ -73,7 +73,7 @@ def train(model, f, optr = None, **args):
             optr.step()
             optr.zero_grad()
 
-        ff.set_postfix(loss = loss.item(), **args)
+        ff.set_postfix(loss = loss.item(), dice = dice.item(), **args)
         lost.append(loss.item())
         dices.append(dice.item())
     return sum(lost) / len(lost), sum(dices) / len(dices)
