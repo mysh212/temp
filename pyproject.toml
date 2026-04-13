@@ -7,7 +7,6 @@ requires-python = ">=3.13"
 dependencies = [
     "albumentations>=2.0.8",
     "dotenv>=0.9.9",
-    "ipykernel>=7.2.0",
     "ipywidgets>=8.1.8",
     "kaggle>=2.0.0",
     "kagglehub>=1.0.0",
@@ -21,5 +20,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "ipykernel>=7.2.0",
     "torch-lr-finder>=0.2.2",
 ]

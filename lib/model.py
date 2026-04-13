@@ -55,14 +55,19 @@ def train(model, f, optr = None, **args):
         warning('Using static optimizer')
         optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
     locc = nn.CrossEntropyLoss() if not env.WEIGHT_BALANCE else nn.CrossEntropyLoss(weight = get_loss_weight())
+    realocc = DiceLoss()
 
     ff = tqdm(f)
     lost = []
+    dices = []
     for i, (x, y) in enumerate(ff):
         out = model(x)
         
         loss = locc(out, y.squeeze(1).long()) / BATCH_SCALE
-        loss.backward()
+        # loss.backward()
+
+        dice = realocc(out, y.squeeze(1).long())
+        (loss + dice).backward()
 
         if (i + 1) % BATCH_SCALE == 0:
             optr.step()
@@ -70,25 +75,31 @@ def train(model, f, optr = None, **args):
 
         ff.set_postfix(loss = loss.item(), **args)
         lost.append(loss.item())
-    return sum(lost) / len(lost) / BATCH_SIZE * BATCH_SCALE
+        dices.append(dice.item())
+    return sum(lost) / len(lost), sum(dices) / len(dices)
 
 def validate(model, f, sedr = None, **args):
     model.eval()
     locc = fc.cross_entropy
+    realocc = DiceLoss()
 
     with torch.no_grad():
         ff = tqdm(f)
         lost = []
+        dices = []
         for x, y in ff:
             out = model(x)
 
             loss = locc(out, y.squeeze(1).long())
+            dice = realocc(out, y.squeeze(1).long())
 
             lost.append(loss.item())
+            dices.append(dice.item())
 
-    ans = sum(lost) / len(lost) / BATCH_SIZE
+    ans = sum(lost) / len(lost)
+    dcs = sum(dices) / len(dices)
     
     if sedr is not None:
-        sedr.step(ans)
+        sedr.step(dcs)
     
-    return ans
+    return ans, dcs

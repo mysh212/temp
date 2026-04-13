@@ -173,3 +173,30 @@ class td(torch.utils.data.Dataset):
     def __iter__(self):
         for i in range(len(self)):
             yield self[i]
+
+class DiceLoss():
+    def __init__(self, eps = 1e-8):
+        self.eps = eps
+        return
+
+    def __call__(self, result, masks):
+        # masks.shape
+        legend = fc.one_hot(masks.long(), 16).permute(0, 3, 1, 2)
+        # legend.shape
+        output = fc.softmax(result, dim = 1)
+
+        # output.shape
+        yes = (output * legend).sum(dim = (0, 2, 3))
+
+        # yes.shape
+        total = output.sum(dim = (0, 2, 3)) + legend.sum(dim = (0, 2, 3))
+
+        # total.shape
+        score = ((yes * 2 + self.eps) / (total + self.eps)).mean()
+
+        # score
+        loss = 1 - score
+
+        # info(loss)
+        # loss.backward()
+        return loss
