@@ -54,52 +54,80 @@ def train(model, f, optr = None, **args):
     if optr is None:
         warning('Using static optimizer')
         optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
-    locc = nn.CrossEntropyLoss() if not env.WEIGHT_BALANCE else nn.CrossEntropyLoss(weight = get_loss_weight())
+    locc = nn.CrossEntropyLoss(ignore_index = IGNORE_INDEX) if not env.WEIGHT_BALANCE else nn.CrossEntropyLoss(weight = get_loss_weight(), ignore_index = IGNORE_INDEX)
     realocc = DiceLoss()
 
+    optr.zero_grad()
     ff = tqdm(f)
     lost = []
     dices = []
     for i, (x, y) in enumerate(ff):
-        out = model(x)
-        
-        loss = locc(out, y.squeeze(1).long()) / BATCH_SCALE
-        # loss.backward()
+        x = x.to(device)
+        y = y.to(device)
+        target = y.squeeze(1).long() if y.ndim == 4 else y.long()
 
-        dice = realocc(out, y.squeeze(1).long())
+        out = model(x)
+        loss = locc(out, target) / BATCH_SCALE
+        dice = realocc(out, target) / BATCH_SCALE
         (loss + dice).backward()
 
-        if (i + 1) % BATCH_SCALE == 0:
+        if (i + 1) % BATCH_SCALE == 0 or (i + 1) == len(f):
             optr.step()
             optr.zero_grad()
 
-        ff.set_postfix(loss = loss.item(), dice = dice.item(), **args)
-        lost.append(loss.item())
-        dices.append(dice.item())
+        ce_val = loss.item() * BATCH_SCALE
+        dice_val = dice.item() * BATCH_SCALE
+        ff.set_postfix(loss = ce_val, dice = dice_val, **args)
+        lost.append(ce_val)
+        dices.append(dice_val)
     return sum(lost) / len(lost), sum(dices) / len(dices)
 
 def validate(model, f, sedr = None, **args):
     model.eval()
-    locc = fc.cross_entropy
+    locc = nn.CrossEntropyLoss(ignore_index = IGNORE_INDEX)
     realocc = DiceLoss()
+
+    tp = torch.zeros(FEATURES, dtype = torch.float64)
+    fp = torch.zeros(FEATURES, dtype = torch.float64)
+    fn = torch.zeros(FEATURES, dtype = torch.float64)
 
     with torch.no_grad():
         ff = tqdm(f)
         lost = []
         dices = []
         for x, y in ff:
-            out = model(x)
+            x = x.to(device)
+            y = y.to(device)
+            target = y.squeeze(1).long() if y.ndim == 4 else y.long()
 
-            loss = locc(out, y.squeeze(1).long())
-            dice = realocc(out, y.squeeze(1).long())
+            out = model(x)
+            loss = locc(out, target)
+            dice = realocc(out, target)
 
             lost.append(loss.item())
             dices.append(dice.item())
 
+            preds = torch.argmax(out, dim = 1)
+            valid = (target != IGNORE_INDEX)
+            for c in range(FEATURES):
+                p_c = (preds == c) & valid
+                t_c = (target == c) & valid
+                tp[c] += (p_c & t_c).sum().item()
+                fp[c] += (p_c & ~t_c).sum().item()
+                fn[c] += (~p_c & t_c).sum().item()
+
     ans = sum(lost) / len(lost)
     dcs = sum(dices) / len(dices)
-    
+
+    eps = 1e-8
+    dice_per_class = (2 * tp + eps) / (2 * tp + fp + fn + eps)
+    iou_per_class = (tp + eps) / (tp + fp + fn + eps)
+    info(
+        f"Val mDice={dice_per_class.mean():.4f}, mIoU={iou_per_class.mean():.4f} | "
+        f"Class Dice (0..3): {[round(float(v), 4) for v in dice_per_class]}"
+    )
+
     if sedr is not None:
         sedr.step(dcs)
-    
+
     return ans, dcs

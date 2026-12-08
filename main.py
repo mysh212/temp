@@ -3,19 +3,27 @@ from core.general import *
 from lib.env import *
 from lib.type import ds
 from lib.model import get_model, train, validate, get_pretrained_model
+from lib.pre import get_sample_weights
 import lib.run as run
 from lib.encode import encode
 from lib.submit import submit
 
-import torch, json
+import os, torch, json
+
+os.makedirs('data', exist_ok = True)
 
 # torch.manual_seed(SEED)
 
-_f = ds('data/train/imgs', 'data/train/masks')
-_g = ds('data/valid/imgs', 'data/valid/masks', transform = 'static')
+_f = ds(TRAIN_IMG_DIR, TRAIN_MASK_DIR)
+_g = ds(VALID_IMG_DIR, VALID_MASK_DIR, transform = 'static')
 # _train, _valid = torch.utils.data.random_split(_f, [len(_f) - int(len(_f) * VALIDATION_SIZE), int(len(_f) * VALIDATION_SIZE)])
 
-f = torch.utils.data.DataLoader(_f, batch_size = BATCH_SIZE, shuffle = True)
+if OVERSAMPLE_MINORITY:
+    sample_weights = get_sample_weights(_f.fs)
+    sampler = torch.utils.data.WeightedRandomSampler(sample_weights, num_samples = len(_f), replacement = True)
+    f = torch.utils.data.DataLoader(_f, batch_size = BATCH_SIZE, sampler = sampler)
+else:
+    f = torch.utils.data.DataLoader(_f, batch_size = BATCH_SIZE, shuffle = True)
 g = torch.utils.data.DataLoader(_g, batch_size = BATCH_SIZE, shuffle = False)
 
 losses = {} if not exist('data/losses.json') else json.loads(read_from_file('data/losses.json'))
@@ -33,11 +41,11 @@ sedr = torch.optim.lr_scheduler.ReduceLROnPlateau(
 
 if exist('data/sedr.st'):
     info('Loaded old scheduler.')
-    sedr.load_state_dict(torch.load('data/sedr.st'))
+    sedr.load_state_dict(torch.load('data/sedr.st', weights_only = True))
 
 if exist('data/optr.st'):
-    info('Loaded old optomizer.')
-    sedr.load_state_dict(torch.load('data/optr.st'))
+    info('Loaded old optimizer.')
+    optr.load_state_dict(torch.load('data/optr.st', weights_only = True))
 
 info(f'Training with the following parameters:')
 print(describe(LEARNING_RATE = optr.param_groups[0]['lr']))
@@ -93,10 +101,11 @@ for ep in range(EPOCH):
         info('Running Tests')
         run.run_test(model, f'data/model.{ep}.mdl')
 
-        info(f'Encoding for EPOCH {ep}')
-        encode()
+        if ENABLE_SUBMIT:
+            info(f'Encoding for EPOCH {ep}')
+            encode()
 
-        info(f'Submitting with EPOCH {ep}')
-        submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'], ESTIMATED_SCORE = (1 - val_lost[1]) * .8799516036)
+            info(f'Submitting with EPOCH {ep}')
+            submit(EPOCH = ep, LEARNING_RATE = optr.param_groups[0]['lr'], ESTIMATED_SCORE = 1 - val_lost[1])
 
     # break

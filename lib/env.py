@@ -1,20 +1,32 @@
 SEED = 212
 EPOCH = 500
-FEATURES = 16
-BATCH_SIZE = 3
+FEATURES = 4
+IGNORE_INDEX = 255
+BATCH_SIZE = 8
 BATCH_SCALE = 1
 INIT_LEARNING_RATE = 3e-4
 VALIDATION_SIZE = .2
-WEIGHT_BALANCE = False
+WEIGHT_BALANCE = True
+OVERSAMPLE_MINORITY = True
 PRETRAINED = True
 PRETRAIN_ROUND = 5
 SUBMIT_DELAY = 4
 TRANSFORM = True
 MODEL = 'efficientnet-b3'
 
-LABEL = 'UNET - Ver 7.0 - REAL LOSS FUNCTION'
+LABEL = 'TIGER 4-Class UNET'
 
 ALLOW_SPECIAL_DEVICE = True
+ENABLE_SUBMIT = False
+
+DATASET_ROOT = '../l/TIGER_4class_student/patches'
+TRAIN_IMG_DIR = f'{DATASET_ROOT}/train/images'
+TRAIN_MASK_DIR = f'{DATASET_ROOT}/train/masks'
+VALID_IMG_DIR = f'{DATASET_ROOT}/validation/images'
+VALID_MASK_DIR = f'{DATASET_ROOT}/validation/masks'
+TEST_IMG_DIR = f'{DATASET_ROOT}/test/images'
+TEST_MASK_DIR = f'{DATASET_ROOT}/test/masks'
+PATCH_MANIFEST = '../TIGER_4class_student/patch_manifest.csv'
 
 MODEL_PATH = 'data/model.mdl'
 

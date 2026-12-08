@@ -19,13 +19,12 @@ if ALLOW_SPECIAL_DEVICE and torch.cuda.is_available():
 device = torch.device(_device)
 
 transformation = A.Compose([
+    A.RandomRotate90(p=0.5),
     A.HorizontalFlip(p=0.5),
     A.VerticalFlip(p=0.5),
-    A.ShiftScaleRotate(shift_limit = .05, scale_limit = .1, rotate_limit = 20, p = 0.5),
-    A.RandomBrightnessContrast(p=0.3),
+    A.ColorJitter(brightness=0.15, contrast=0.15, saturation=0.15, hue=0.05, p=0.5),
     A.GaussianBlur(p=0.2),
     A.Normalize(),
-    # A.pytorch.ToTensorV2(),
 ])
 
 static_transformation = A.Compose([
@@ -104,11 +103,11 @@ class ds(torch.utils.data.Dataset):
         self.mask_path = mask_path
         self.batch = batch
         self.transform = transform
-        self.fs = [i[:-4] for i in ls(self.img_path) if re.match(r'[1-9]\d*\.png', i)]
+        self.fs = sorted([i[:-4] for i in ls(self.img_path) if i.endswith('.png')])
 
     @staticmethod
     def read_img(img_path, mask_path):
-        img = cv2.imread(img_path)
+        img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
         mask = cv2.imread(mask_path, cv2.IMREAD_GRAYSCALE)
         return img, mask
     
@@ -132,7 +131,8 @@ class ds(torch.utils.data.Dataset):
         elif self.transform:
             now = transformation(image = img, mask = mask)
             img, mask = [now[i] for i in ['image', 'mask']]
-        img, mask = torch.tensor(img, dtype = torch.float).permute(2, 0, 1).to(device), torch.tensor(mask, dtype = torch.float).to(device)
+        img = torch.tensor(img, dtype = torch.float).permute(2, 0, 1)
+        mask = torch.tensor(mask, dtype = torch.long)
 
         return img, mask
     
@@ -146,16 +146,15 @@ class td(torch.utils.data.Dataset):
         self.img_path = img_path
         self.mask_path = mask_path
         self.transform = transform
-        self.fs = [i for i in ls(self.img_path) if re.match(r'[1-9]\d*\.png', i)]
+        self.fs = sorted([i for i in ls(self.img_path) if i.endswith('.png')])
 
     @staticmethod
     def read_img(img_path):
-        img = cv2.imread(img_path)
+        img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)
         return img
     
     def __len__(self):
-        f = ls(self.img_path)
-        return len([1 for i in f if re.match(r'[1-9]\d*\.png', i)])
+        return len(self.fs)
 
     def __getitem__(self, index):
         i = self.fs[index][:-4]
@@ -175,28 +174,24 @@ class td(torch.utils.data.Dataset):
             yield self[i]
 
 class DiceLoss():
-    def __init__(self, eps = 1e-8):
+    def __init__(self, num_classes = FEATURES, ignore_index = IGNORE_INDEX, eps = 1e-5):
+        self.num_classes = num_classes
+        self.ignore_index = ignore_index
         self.eps = eps
-        return
 
     def __call__(self, result, masks):
-        # masks.shape
-        legend = fc.one_hot(masks.long(), 16).permute(0, 3, 1, 2)
-        # legend.shape
+        masks = masks.long()
+        valid = (masks != self.ignore_index)
+        safe_masks = torch.where(valid, masks, torch.zeros_like(masks))
+
+        legend = fc.one_hot(safe_masks, self.num_classes).permute(0, 3, 1, 2).float()
         output = fc.softmax(result, dim = 1)
 
-        # output.shape
+        valid_f = valid.unsqueeze(1).float()
+        output = output * valid_f
+        legend = legend * valid_f
+
         yes = (output * legend).sum(dim = (0, 2, 3))
-
-        # yes.shape
         total = output.sum(dim = (0, 2, 3)) + legend.sum(dim = (0, 2, 3))
-
-        # total.shape
         score = ((yes * 2 + self.eps) / (total + self.eps)).mean()
-
-        # score
-        loss = 1 - score
-
-        # info(loss)
-        # loss.backward()
-        return loss
+        return 1 - score

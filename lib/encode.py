@@ -4,6 +4,7 @@ import pandas as pd
 import numpy as np
 
 from tqdm import tqdm
+from lib.env import FEATURES
 
 def encode():
     def rle_encode(mask):
@@ -16,7 +17,7 @@ def encode():
     # 資料夾和輸出的csv存放路徑
     mask_dir = "./data/test/masks"
     output_csv = "data/pre.csv"
-    num_classes = 16       # 0~15 類別
+    num_classes = FEATURES
 
     records = []
 
