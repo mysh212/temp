@@ -174,10 +174,11 @@ class td(torch.utils.data.Dataset):
             yield self[i]
 
 class DiceLoss():
-    def __init__(self, num_classes = FEATURES, ignore_index = IGNORE_INDEX, eps = 1e-5):
+    def __init__(self, num_classes = FEATURES, ignore_index = IGNORE_INDEX, eps = 1e-5, only_present = True):
         self.num_classes = num_classes
         self.ignore_index = ignore_index
         self.eps = eps
+        self.only_present = only_present
 
     def __call__(self, result, masks):
         masks = masks.long()
@@ -191,7 +192,33 @@ class DiceLoss():
         output = output * valid_f
         legend = legend * valid_f
 
+        gt_sum = legend.sum(dim = (0, 2, 3))
         yes = (output * legend).sum(dim = (0, 2, 3))
-        total = output.sum(dim = (0, 2, 3)) + legend.sum(dim = (0, 2, 3))
-        score = ((yes * 2 + self.eps) / (total + self.eps)).mean()
+        total = output.sum(dim = (0, 2, 3)) + gt_sum
+        per_class = (yes * 2 + self.eps) / (total + self.eps)
+        if self.only_present:
+            present = gt_sum > 0
+            score = per_class[present].mean() if present.any() else per_class.mean()
+        else:
+            score = per_class.mean()
         return 1 - score
+
+class FocalLoss(nn.Module):
+    def __init__(self, weight = None, gamma = FOCAL_GAMMA, ignore_index = IGNORE_INDEX):
+        super().__init__()
+        self.weight = weight
+        self.gamma = gamma
+        self.ignore_index = ignore_index
+
+    def forward(self, logits, targets):
+        targets = targets.long()
+        valid = (targets != self.ignore_index)
+        if not valid.any():
+            return logits.sum() * 0.0
+        ce = fc.cross_entropy(logits, targets, reduction = 'none', ignore_index = self.ignore_index)
+        pt = torch.exp(-ce)
+        focal = ((1.0 - pt) ** self.gamma) * ce
+        if self.weight is not None:
+            safe_t = torch.where(valid, targets, torch.zeros_like(targets))
+            focal = focal * self.weight[safe_t]
+        return focal[valid].mean()

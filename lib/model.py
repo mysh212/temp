@@ -54,7 +54,11 @@ def train(model, f, optr = None, **args):
     if optr is None:
         warning('Using static optimizer')
         optr = torch.optim.Adam(model.parameters(), lr = INIT_LEARNING_RATE)
-    locc = nn.CrossEntropyLoss(ignore_index = IGNORE_INDEX) if not env.WEIGHT_BALANCE else nn.CrossEntropyLoss(weight = get_loss_weight(), ignore_index = IGNORE_INDEX)
+    weight = get_loss_weight() if env.WEIGHT_BALANCE else None
+    if env.USE_FOCAL_LOSS:
+        locc = FocalLoss(weight = weight, gamma = FOCAL_GAMMA, ignore_index = IGNORE_INDEX)
+    else:
+        locc = nn.CrossEntropyLoss(weight = weight, ignore_index = IGNORE_INDEX)
     realocc = DiceLoss()
 
     optr.zero_grad()
