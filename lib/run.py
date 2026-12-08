@@ -1,11 +1,15 @@
 from core.general import *
 from lib.type import *
+import core.log as clog
 
 import os
+import time
 import torch
 import cv2
 
 from tqdm import tqdm
+
+_log_test = clog.info('TEST', 'train.log')
 
 def predict_with_tta(model, img):
     probs = fc.softmax(model(img), dim = 1)
@@ -26,7 +30,8 @@ def predict_with_tta(model, img):
 
     return probs / 4.0
 
-def run_test(model, model_path = MODEL_PATH):
+def run_test(model, model_path = MODEL_PATH, EPOCH = None):
+    t0 = time.time()
     model.eval()
 
     os.makedirs('data/test/masks', exist_ok = True)
@@ -59,13 +64,39 @@ def run_test(model, model_path = MODEL_PATH):
                         fp[c] += (p_c & ~t_c).sum().item()
                         fn[c] += (~p_c & t_c).sum().item()
 
+    elapsed = round(time.time() - t0, 2)
     if has_gt:
         eps = 1e-8
         dice_per_class = (2 * tp + eps) / (2 * tp + fp + fn + eps)
         iou_per_class = (tp + eps) / (tp + fp + fn + eps)
+        mdice = float(dice_per_class.mean())
+        miou = float(iou_per_class.mean())
+        class_dice = [round(float(v), 4) for v in dice_per_class]
+        class_iou = [round(float(v), 4) for v in iou_per_class]
         info(
-            f"Test mDice={dice_per_class.mean():.4f}, mIoU={iou_per_class.mean():.4f} | "
-            f"Class Dice (0..3): {[round(float(v), 4) for v in dice_per_class]}"
+            f"Test mDice={mdice:.4f}, mIoU={miou:.4f} | "
+            f"Class Dice (0..3): {class_dice} | Class IoU (0..3): {class_iou}"
         )
+        _log_test(
+            'test_finished',
+            epoch = EPOCH,
+            model_path = model_path,
+            use_tta = USE_TTA,
+            mdice = round(mdice, 6),
+            miou = round(miou, 6),
+            class_dice = class_dice,
+            class_iou = class_iou,
+            num_images = len(f),
+            elapsed_sec = elapsed,
+        )
+        return {
+            'mdice': mdice,
+            'miou': miou,
+            'class_dice': class_dice,
+            'class_iou': class_iou,
+            'use_tta': USE_TTA,
+            'elapsed_sec': elapsed,
+        }
 
-    return
+    _log_test('test_finished', epoch = EPOCH, model_path = model_path, use_tta = USE_TTA, num_images = len(f), elapsed_sec = elapsed)
+    return {'use_tta': USE_TTA, 'elapsed_sec': elapsed}

@@ -1,4 +1,5 @@
 from core.general import *
+import core.log as clog
 
 from lib.env import *
 from lib.type import ds
@@ -27,6 +28,7 @@ else:
 g = torch.utils.data.DataLoader(_g, batch_size = BATCH_SIZE, shuffle = False)
 
 losses = {} if not exist('data/losses.json') else json.loads(read_from_file('data/losses.json'))
+metrics_history = {} if not exist('data/metrics.json') else json.loads(read_from_file('data/metrics.json'))
 lr = losses.get('lr', INIT_LEARNING_RATE)
 
 model = get_pretrained_model() if PRETRAINED else get_model()
@@ -50,6 +52,13 @@ if exist('data/optr.st'):
 info(f'Training with the following parameters:')
 print(describe(LEARNING_RATE = optr.param_groups[0]['lr']))
 info('=' * 20)
+_log_main = clog.info('MAIN', 'train.log')
+_log_main(
+    'startup',
+    train_size = len(_f),
+    valid_size = len(_g),
+    **parameters(LEARNING_RATE = optr.param_groups[0]['lr']),
+)
 
 if PRETRAINED:
     for ep in range(PRETRAIN_ROUND):
@@ -84,7 +93,8 @@ for ep in range(EPOCH):
     model.eval()
 
     info(f'Validating')
-    val_lost = validate(model, g, sedr, EPOCH = ep)
+    val_ce, val_dice, val_metrics = validate(model, g, sedr, EPOCH = ep)
+    val_lost = (val_ce, val_dice)
     debug(f'Finished validating, new learning rate: {optr.param_groups[0]['lr']}')
     debug(f'Training loss = {lost}, Validating loss = {val_lost}')
 
@@ -93,13 +103,25 @@ for ep in range(EPOCH):
         losses['lr'] = optr.param_groups[0]['lr']
         losses[ep] = [lost, val_lost]
         write_to_file('data/losses.json', json.dumps(losses))
+
+        metrics_history[str(ep)] = {
+            'lr': optr.param_groups[0]['lr'],
+            'train': {'ce_loss': lost[0], 'dice_loss': lost[1]},
+            'val': val_metrics,
+        }
+        write_to_file('data/metrics.json', json.dumps(metrics_history, indent = 2))
     except:
         warning('Error while trying to save losses.')
         pass
 
     if ep % SUBMIT_DELAY == 0:
         info('Running Tests')
-        run.run_test(model, f'data/model.{ep}.mdl')
+        test_metrics = run.run_test(model, f'data/model.{ep}.mdl', EPOCH = ep)
+        try:
+            metrics_history[str(ep)]['test'] = test_metrics
+            write_to_file('data/metrics.json', json.dumps(metrics_history, indent = 2))
+        except:
+            warning('Error while trying to save test metrics.')
 
         if ENABLE_SUBMIT:
             info(f'Encoding for EPOCH {ep}')

@@ -1,10 +1,15 @@
 from lib.type import *
 import lib.env as env
 from lib.pre import get_loss_weight
+import core.log as clog
 
 from tqdm import tqdm
 
+import time
 import torch
+
+_log_train = clog.info('TRAIN', 'train.log')
+_log_val = clog.info('VALID', 'train.log')
 
 def get_pretrained_model():
     import segmentation_models_pytorch as smp
@@ -51,6 +56,7 @@ def get_model():
     return model
 
 def train(model, f, optr = None, **args):
+    t0 = time.time()
     model.train()
     if optr is None:
         warning('Using static optimizer')
@@ -85,9 +91,22 @@ def train(model, f, optr = None, **args):
         ff.set_postfix(loss = ce_val, dice = dice_val, **args)
         lost.append(ce_val)
         dices.append(dice_val)
-    return sum(lost) / len(lost), sum(dices) / len(dices)
+
+    avg_ce = sum(lost) / len(lost)
+    avg_dice = sum(dices) / len(dices)
+    elapsed = round(time.time() - t0, 2)
+    _log_train(
+        'epoch_finished',
+        epoch = args.get('EPOCH'),
+        ce_loss = round(avg_ce, 6),
+        dice_loss = round(avg_dice, 6),
+        lr = optr.param_groups[0]['lr'],
+        elapsed_sec = elapsed,
+    )
+    return avg_ce, avg_dice
 
 def validate(model, f, sedr = None, **args):
+    t0 = time.time()
     model.eval()
     locc = nn.CrossEntropyLoss(ignore_index = IGNORE_INDEX)
     realocc = DiceLoss()
@@ -127,12 +146,37 @@ def validate(model, f, sedr = None, **args):
     eps = 1e-8
     dice_per_class = (2 * tp + eps) / (2 * tp + fp + fn + eps)
     iou_per_class = (tp + eps) / (tp + fp + fn + eps)
+    mdice = float(dice_per_class.mean())
+    miou = float(iou_per_class.mean())
+    class_dice = [round(float(v), 4) for v in dice_per_class]
+    class_iou = [round(float(v), 4) for v in iou_per_class]
+    elapsed = round(time.time() - t0, 2)
+
     info(
-        f"Val mDice={dice_per_class.mean():.4f}, mIoU={iou_per_class.mean():.4f} | "
-        f"Class Dice (0..3): {[round(float(v), 4) for v in dice_per_class]}"
+        f"Val mDice={mdice:.4f}, mIoU={miou:.4f} | "
+        f"Class Dice (0..3): {class_dice} | Class IoU (0..3): {class_iou}"
+    )
+    _log_val(
+        'epoch_finished',
+        epoch = args.get('EPOCH'),
+        ce_loss = round(ans, 6),
+        dice_loss = round(dcs, 6),
+        mdice = round(mdice, 6),
+        miou = round(miou, 6),
+        class_dice = class_dice,
+        class_iou = class_iou,
+        elapsed_sec = elapsed,
     )
 
     if sedr is not None:
         sedr.step(dcs)
 
-    return ans, dcs
+    return ans, dcs, {
+        'ce_loss': ans,
+        'dice_loss': dcs,
+        'mdice': mdice,
+        'miou': miou,
+        'class_dice': class_dice,
+        'class_iou': class_iou,
+        'elapsed_sec': elapsed,
+    }
