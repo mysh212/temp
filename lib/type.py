@@ -22,7 +22,16 @@ transformation = A.Compose([
     A.RandomRotate90(p=0.5),
     A.HorizontalFlip(p=0.5),
     A.VerticalFlip(p=0.5),
+    A.Affine(
+        scale=(0.85, 1.15),
+        rotate=(-15, 15),
+        border_mode=cv2.BORDER_CONSTANT,
+        fill=(255, 255, 255),
+        fill_mask=IGNORE_INDEX,
+        p=0.5,
+    ),
     A.ColorJitter(brightness=0.15, contrast=0.15, saturation=0.15, hue=0.05, p=0.5),
+    A.RandomGamma(gamma_limit=(85, 115), p=0.3),
     A.GaussianBlur(p=0.2),
     A.Normalize(),
 ])
